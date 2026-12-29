@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bean to Cup</title>
+<meta name="description" content="Coffee shop and coffee scrub boutique. Interior architecture project.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f4ecde">
+<meta property="og:title" content="Bean to Cup">
+<meta property="og:image" content="https://omarsaeed2505-blip.github.io/beantocup/start-wide.jpg">
+<link rel="icon" href="cup.jpg">
+<style>
+/* --q is the size of the bean square on this screen: the pictures are 1080 x 1920 or 1920 x 1080 and fill the screen, the square is 792 px in both */
+:root { --h: 100vh; --q: max(41.25vw, calc(var(--h) * .7333)); --dark: #2b1810; --cream: #f4ecde }
+@supports (height: 100dvh) { :root { --h: 100dvh } }
+@media (orientation: portrait) { :root { --q: max(73.33vw, calc(var(--h) * .4125)) } }
+* { box-sizing: border-box; margin: 0 }
+html, body { height: 100%; overflow: hidden; background: var(--cream); overscroll-behavior: none }
+body { font: 17px/1.4 Georgia, "Noto Serif", serif; color: var(--dark); -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; transition: background .8s }
+body:not(.start) { background: #161d15 }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer }
+button:focus-visible { outline: 2px solid #b98a4e; outline-offset: 6px }
+[hidden] { display: none !important }
+#film, #still { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover }
+#still { pointer-events: none; transition: opacity .45s }
+.live #still { opacity: 0; transition: none }
+
+#start { position: fixed; inset: 0; width: 100%; transition: opacity .35s }
+#start > * { position: absolute; left: 0; width: 100%; height: calc((100% - var(--q)) / 2); display: flex; align-items: center; justify-content: center }
+#start h1 { top: 0; font-size: clamp(34px, 10.5vw, 60px); font-weight: 400; letter-spacing: .01em }
+#start span { bottom: 0 }
+#start i { font-style: normal; border: 1px solid; border-radius: 99px; padding: .7em 1.7em }
+@media (orientation: landscape) {
+  #start > * { height: 100%; width: calc((100% - var(--q)) / 2) }
+  #start h1 { font-size: clamp(26px, 4.2vw, 76px); padding-left: 2vw }
+  #start span { left: auto; right: 0 }
+}
+body:not(.start) #start { opacity: 0; pointer-events: none }
+
+#wait { position: fixed; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px; border: 2px solid #b98a4e; border-top-color: transparent; border-radius: 50%; animation: turn 1s linear infinite; opacity: 0; transition: opacity .3s .5s; pointer-events: none }
+.busy #wait { opacity: 1 }
+@keyframes turn { to { transform: rotate(1turn) } }
+#pause { position: fixed; left: 50%; top: 50%; margin: -22px -14px; border-left: 34px solid #f4ecdee0; border-block: 22px solid transparent; pointer-events: none }
+
+#end { position: fixed; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + var(--h) * .035); display: flex; justify-content: center; gap: 30px; color: var(--cream); animation: in 1s both }
+@media (orientation: landscape) { #end { justify-content: flex-start; padding-left: max(4vw, env(safe-area-inset-left)) } }
+#end img { display: block; width: clamp(58px, 9.5vh, 104px); margin: 0 auto 7px; border-radius: 7%; box-shadow: 0 5px 16px #0009; transition: transform .25s }
+#end button { text-shadow: 0 1px 5px #000c; font-size: 16px }
+@media (orientation: portrait) { #end { bottom: calc(env(safe-area-inset-bottom) + 12px) } #end img { width: 48px; margin-bottom: 5px } }
+#end button:hover img, #end button:active img { transform: scale(1.07) }
+@keyframes in { from { opacity: 0; transform: translateY(14px) } }
+
+#look { position: fixed; inset: 0; background: #161d15; cursor: grab; touch-action: none; animation: fade .5s both }
+#look:active { cursor: grabbing }
+#pic { position: absolute; left: 0; top: 0; max-width: none; pointer-events: none; will-change: transform }
+#back { position: absolute; left: calc(env(safe-area-inset-left) + 18px); top: calc(env(safe-area-inset-top) + 18px); color: var(--cream); background: #161d15a8; border-radius: 99px; padding: .55em 1.25em }
+@keyframes fade { from { opacity: 0 } }
+</style>
+</head>
+<body class="start">
+<video id="film" playsinline preload="auto"></video>
+<img id="still" alt="">
+<button id="start"><h1>Bean to Cup</h1><span><i id="word">Play the film</i></span></button>
+<div id="wait"></div>
+<div id="pause" hidden></div>
+<nav id="end" hidden>
+  <button id="again"><img src="cup.jpg" alt="">Again</button>
+  <button data-pic="bar.jpg"><img src="cup.jpg" alt="">Bar</button>
+  <button data-pic="boutique.jpg"><img src="cup.jpg" alt="">Boutique</button>
+</nav>
+<div id="look" hidden><img id="pic" alt=""><button id="back">Back</button></div>
+<script>
+const $ = id => document.getElementById(id), body = document.body, film = $('film'), look = $('look'), pic = $('pic'), portrait = matchMedia('(orientation: portrait)');
+
+// the film that fits the screen; when the phone is turned it goes on from the same second
+function pick() {
+  const kind = portrait.matches ? 'tall' : 'wide', at = film.currentTime, going = !film.paused && !film.ended, begun = !body.classList.contains('start');
+  $('still').src = 'start-' + kind + '.jpg';
+  film.src = 'film-' + kind + '.mp4';
+  if (begun) film.addEventListener('loadedmetadata', () => { film.currentTime = Math.min(at, film.duration - .05); if (going) film.play(); }, { once: true });
+}
+portrait.addEventListener('change', () => { pick(); if (!look.hidden) size(); });
+pick();
+
+function play() {
+  body.className = 'busy'; $('end').hidden = true;
+  film.currentTime = 0;
+  film.play().catch(e => { if (e.name === 'AbortError') return; body.className = 'start'; $('word').textContent = 'Tap to try again'; film.load(); });
+  const shown = () => { if (film.currentTime > 0) body.className = 'live'; else film.addEventListener('timeupdate', shown, { once: true }); };
+  if (film.requestVideoFrameCallback) film.requestVideoFrameCallback(() => body.className = 'live'); else shown();
+}
+$('start').onclick = play;
+$('again').onclick = () => { body.className = ''; $('end').hidden = true; setTimeout(play, 450); };   // the bean square comes back first
+film.onclick = () => { if (!film.ended) film.paused ? film.play() : film.pause(); };
+film.onpause = () => $('pause').hidden = film.ended;
+film.onplay = () => $('pause').hidden = true;
+film.onwaiting = () => body.classList.add('busy');
+film.onplaying = () => body.classList.remove('busy');
+film.onended = () => { $('pause').hidden = true; $('end').hidden = false; };
+document.onvisibilitychange = () => { if (document.hidden) film.pause(); };
+
+// look around in one picture: drag, and it glides on a little
+let x, y, w, h, vx = 0, vy = 0, last = null, run = 0;
+const put = () => { x = Math.min(0, Math.max(innerWidth - w, x)); y = Math.min(0, Math.max(innerHeight - h, y)); pic.style.transform = `translate(${x}px,${y}px)`; };
+function size() {
+  const s = Math.max(innerWidth / pic.naturalWidth, innerHeight / pic.naturalHeight) * (portrait.matches ? 1.06 : 1.35);
+  w = pic.naturalWidth * s; h = pic.naturalHeight * s; pic.style.width = w + 'px';
+  x = (innerWidth - w) / 2; y = (innerHeight - h) / 2; put();
+}
+function glide() { x += vx; y += vy; vx *= .95; vy *= .95; put(); run = Math.abs(vx) + Math.abs(vy) > .15 ? requestAnimationFrame(glide) : 0; }
+addEventListener('resize', () => { if (!look.hidden) size(); });
+document.querySelectorAll('[data-pic]').forEach(b => b.onclick = async () => {
+  pic.src = b.dataset.pic; body.classList.add('busy');
+  try { await pic.decode(); look.hidden = false; size(); vx = -Math.min(9, (w - innerWidth) / 60); vy = 0; run = requestAnimationFrame(glide); } catch (e) {} // a small push shows that it moves
+  body.classList.remove('busy');
+});
+look.onpointerdown = e => { if (e.target.id === 'back') return; look.setPointerCapture(e.pointerId); cancelAnimationFrame(run); last = e; vx = vy = 0; };
+look.onpointermove = e => { if (!last) return; vx = e.clientX - last.clientX; vy = e.clientY - last.clientY; last = e; x += vx; y += vy; put(); };
+look.onpointerup = look.onpointercancel = () => { if (last) { last = null; run = requestAnimationFrame(glide); } };
+$('back').onclick = () => look.hidden = true;
+</script>
+</body>
+</html>
